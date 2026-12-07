@@ -1,0 +1,11 @@
+{
+  "name": "snack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Elk uur een movement snack: een kleine web-app die lang zitten doorbreekt.",
+  "type": "module",
+  "scripts": {
+    "start": "node dev-server.mjs",
+    "test": "node --test"
+  }
+}
