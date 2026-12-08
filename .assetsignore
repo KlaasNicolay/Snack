@@ -1,0 +1,13 @@
+# Files in this folder that are not part of the site.
+.git
+.gitignore
+.assetsignore
+.nojekyll
+.wrangler
+node_modules
+tests
+dev-server.mjs
+package.json
+package-lock.json
+wrangler.jsonc
+README.md

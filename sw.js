@@ -1,8 +1,7 @@
 // Offline shell + notification clicks. Bump VERSION when shipped files change.
-const VERSION = 'snack-v3';
+const VERSION = 'snack-v4';
 const SHELL = [
   './',
-  'index.html',
   'css/styles.css',
   'js/app.js',
   'js/schedule.js',
@@ -43,7 +42,7 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'))),
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./'))),
   );
 });
 

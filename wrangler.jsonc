@@ -1,0 +1,10 @@
+// Cloudflare serves this folder as a static site on snack.klaasnicolay.nl.
+// Cloudflare runs `wrangler deploy` on every push; there is no build step.
+// The domain itself is attached to the Worker in the Cloudflare dashboard.
+{
+  "name": "snack",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./"
+  }
+}

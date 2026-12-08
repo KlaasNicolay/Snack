@@ -56,8 +56,12 @@ De tests dekken het rooster, de reeks, de agenda-export en de bibliotheek.
 
 ## Online zetten
 
-De map is een statische site. Zet hem op GitHub Pages (Settings → Pages →
-Deploy from a branch → root), Netlify, Cloudflare Pages of een eigen server.
+Snack draait op <https://snack.klaasnicolay.nl>. Dat domein hangt aan de
+Cloudflare Worker `snack`, die bij elke push naar deze repository opnieuw
+uitrolt. `wrangler.jsonc` vertelt Cloudflare dat de map een statische site is;
+`.assetsignore` houdt tests en ontwikkelbestanden buiten de site.
+
+De map werkt ook op elke andere statische host, zoals GitHub Pages of Netlify.
 Alle paden zijn relatief, dus een submap werkt ook. Voor installeren op je
 beginscherm en voor meldingen is https nodig.
 
