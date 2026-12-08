@@ -4,6 +4,7 @@ import {
 } from './schedule.js';
 import { CATEGORIES, CAT_ORDER, EXERCISES, dosed, doseLabel, byId, suggest } from './exercises.js';
 import { buildICS } from './ics.js';
+import { partje, say, cheer, DONE_WORDS } from './partje.js';
 
 // Inside an embedded preview there is no service worker, no notifications and
 // no downloads; the app then says so instead of offering dead buttons.
@@ -196,7 +197,7 @@ function sliceSVG(slots) {
       const tip = esc(slotTip(slot));
       const cat = slot.entry ? ` data-cat="${slot.entry.cat}"` : '';
       const d = n === 1 ? arc(C, C, R, 0.01, 359.99) : arc(C, C, R, from, to);
-      segs += `<path class="seg is-${slot.status}"${cat} d="${d}" tabindex="0" role="img" aria-label="${tip}" data-act="slot" data-tip="${tip}"><title>${tip}</title></path>`;
+      segs += `<path class="seg is-${slot.status}"${cat} d="${d}" style="--i:${i}" tabindex="0" role="img" aria-label="${tip}" data-act="slot" data-tip="${tip}"><title>${tip}</title></path>`;
       const isHour = slot.start.getMinutes() === 0;
       const show = every === 1 || (every === 0 && isHour) || (every === 2 && isHour && slot.start.getHours() % 2 === 0);
       if (show) {
@@ -207,9 +208,12 @@ function sliceSVG(slots) {
     });
   }
   return `<svg class="slice" viewBox="0 0 360 360" aria-label="Snacks van vandaag per tijdvak">
-    <circle class="peel" cx="${C}" cy="${C}" r="146"/>
-    <circle class="peel" cx="${C}" cy="${C}" r="102"/>
-    ${segs}${labels}
+    <g filter="url(#rough)">
+      <circle class="peel" cx="${C}" cy="${C}" r="146"/>
+      <circle class="peel" cx="${C}" cy="${C}" r="102"/>
+      ${segs}
+    </g>
+    ${labels}
   </svg>`;
 }
 
@@ -219,6 +223,7 @@ function viewVandaag() {
   const today = entriesOn(state.log, now);
   const ex = currentSuggestion();
   const cat = CATEGORIES[ex.cat];
+  const line = say(nextUp(now, S, state.log), now, today.length, S.goal, slots.length > 0);
   return `
   <section class="hero" id="hero">
     <div class="slice-wrap">
@@ -226,6 +231,7 @@ function viewVandaag() {
       <div class="slice-center">
         <p class="eyebrow" id="c-eyebrow"></p>
         <p class="clock" id="c-clock"></p>
+        <svg class="squiggle" viewBox="0 0 120 12" aria-hidden="true"><path d="M3 7c9-6 14 5 23 0s14-6 23 0 14 5 23 0 14-6 23 0 13 4 22-1"/></svg>
         <p class="sub" id="c-sub"></p>
       </div>
     </div>
@@ -235,6 +241,12 @@ function viewVandaag() {
     </div>
   </section>
 
+  <div class="say">
+    ${partje(line.mood, 78)}
+    <p class="say-text hand">${esc(line.text)}</p>
+    <svg class="say-arrow" viewBox="0 0 44 50" aria-hidden="true"><path d="M6 4c18 2 30 14 28 38M24 33l10 10 7-13"/></svg>
+  </div>
+
   <section class="card next" data-cat="${ex.cat}">
     <div class="next-head">
       <span class="chip"><span class="swatch"></span>${cat.name} · ${cat.long.toLowerCase()}</span>
@@ -242,8 +254,9 @@ function viewVandaag() {
     </div>
     <h2 class="h-display next-name">${esc(ex.name)}</h2>
     <p class="next-cue">${esc(ex.cue)}</p>
+    <p class="next-tip hand">${esc(ex.tip)}</p>
     <div class="next-foot">
-      <span class="dose">${doseLabel(ex)}</span>
+      <span class="dose sticker">${doseLabel(ex)}</span>
       <button class="btn primary" data-act="start">Start snack</button>
     </div>
     <div class="catpick" role="group" aria-label="Kies een soort snack">
@@ -380,16 +393,16 @@ function viewVoortgang() {
 
   return `
   <section class="tiles">
-    <div class="tile"><div class="num">${streak(now, S, log)}</div><div class="lab">dagen op rij je doel gehaald</div></div>
-    <div class="tile"><div class="num">${weekTotal}</div><div class="lab">snacks deze week</div></div>
-    <div class="tile"><div class="num">${log.length}</div><div class="lab">snacks in totaal</div></div>
-    <div class="tile"><div class="num">${mins}</div><div class="lab">minuten bewogen</div></div>
+    <div class="tile t-a"><div class="num">${streak(now, S, log)}</div><div class="lab">dagen op rij je doel gehaald</div></div>
+    <div class="tile t-b"><div class="num">${weekTotal}</div><div class="lab">snacks deze week</div></div>
+    <div class="tile t-c"><div class="num">${log.length}</div><div class="lab">snacks in totaal</div></div>
+    <div class="tile t-d"><div class="num">${mins}</div><div class="lab">minuten bewogen</div></div>
   </section>
   ${chartHTML()}
   ${records ? `<section class="card"><h2 class="section-title">Records</h2><ul class="rows">${records}</ul></section>` : ''}
   <section class="card">
     <h2 class="section-title">Laatste snacks</h2>
-    ${recent ? `<ul class="rows">${recent}</ul>` : '<p class="empty">Nog niets gelogd. Je eerste snack duurt nog geen minuut.</p>'}
+    ${recent ? `<ul class="rows">${recent}</ul>` : `<div class="empty-state">${partje('slaap', 96)}<p class="hand">Nog niets gelogd. Je eerste snack duurt nog geen minuut.</p></div>`}
   </section>`;
 }
 
@@ -411,9 +424,10 @@ function viewSnacks() {
   }).join('');
 
   return `
-  <section class="card prose">
+  <section class="card prose theory">
+    <div class="peek">${partje('hoi', 74)}</div>
     <p class="eyebrow">De theorie in één minuut</p>
-    <h2 class="h-display" style="margin-top:8px">Klein hapje, vaak.</h2>
+    <h2 class="h-display" style="margin-top:8px">Klein hapje, <span class="hl">vaak.</span></h2>
     <p class="lead" style="margin-top:14px">Een exercise snack is een heel korte inspanning, los van je gewone training.</p>
     <p>Andrew Huberman beschrijft ze in zijn podcast als een idee van inspanningsfysioloog Andy Galpin: een manier om je conditie te behouden of te verbeteren, juist ook in weken waarin sporten er niet van komt.</p>
     <div class="theory-pair">
@@ -468,7 +482,7 @@ function viewRitme() {
 
   return `
   <section class="card">
-    <h2 class="section-title">Ritme</h2>
+    <h2 class="section-title">Ritme <span class="hand aside">jouw dag, jouw tempo</span></h2>
     <div class="field"><div class="lab">Van</div><select data-set="startHour" aria-label="Starttijd">${hours(5, 22, S.startHour)}</select></div>
     <div class="field"><div class="lab">Tot</div><select data-set="endHour" aria-label="Eindtijd">${hours(S.startHour + 1, 24, S.endHour).replace('24:00', '00:00')}</select></div>
     <div class="field stacked"><div><div class="lab">Elke</div><div class="hint">${slotsPerDay} tijdvakken per dag</div></div>
@@ -665,7 +679,7 @@ function paintPlayer() {
       <h2 class="p-name">${esc(ex.name)}</h2>
       <p class="p-cue">${esc(ex.cue)}</p>
       <ol class="p-steps">${ex.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      <p class="p-tip">${esc(ex.tip)}</p>
+      <p class="p-tip hand">${esc(ex.tip)}</p>
       ${P.prev != null && ex.reps == null ? `<p class="p-prev">Vorige keer: ${P.prev}×</p>` : ''}
       <div class="p-foot">
         <button class="btn ghost" data-act="p-other">Andere</button>
@@ -673,15 +687,15 @@ function paintPlayer() {
       </div>`;
   } else if (phase === 'prep') {
     body = `
-      <div class="p-body"><div class="p-big" id="p-num">3</div><p class="p-label">Maak je klaar</p><p class="p-sub">${esc(ex.name)}</p></div>
+      <div class="p-body"><div class="p-big" id="p-num">3</div><p class="p-cheer hand">Maak je klaar…</p><p class="p-sub">${esc(ex.name)}</p></div>
       <div class="p-foot"><button class="btn" data-act="p-skip-prep">Sla over</button></div>`;
   } else if (phase === 'run' && ex.mode === 'timer') {
     body = `
       <div class="p-body">
         <div class="p-big" id="p-num">${ex.secs}</div>
         <p class="p-label" id="p-label">${ex.perSide ? 'Kant 1' : esc(ex.name)}</p>
-        <p class="p-sub">${esc(ex.cue)}</p>
         <div class="p-bar" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="${ex.secs}" id="p-bar"><i></i></div>
+        <p class="p-cheer hand" id="p-cheer">Daar gaan we.</p>
       </div>
       <div class="p-foot">
         <button class="btn" data-act="p-pause" id="p-pause">Pauze</button>
@@ -699,7 +713,7 @@ function paintPlayer() {
           <output id="p-reps" aria-live="polite">${P.reps}</output>
           <button data-act="p-reps" data-dir="1" aria-label="Eén meer">+</button>
         </div>
-        <p class="p-sub">${ex.reps == null ? 'Tel mee en vul in hoeveel je er deed' : 'Pas aan als je er meer of minder deed'}</p>
+        <p class="p-cheer hand">${ex.reps == null ? 'Tel mee. Netjes gaat voor veel.' : 'Meer of minder gedaan? Pas het aan.'}</p>
       </div>
       <div class="p-foot"><button class="btn primary" data-act="p-finish">Klaar</button></div>`;
   } else {
@@ -709,16 +723,24 @@ function paintPlayer() {
     const next = up.state === 'wait' ? `Volgende snack om ${formatTime(up.at)}.`
       : up.state === 'rest' ? 'Dat was het laatste tijdvak van vandaag.' : '';
     const goalHit = n === S.goal;
+    const word = goalHit ? 'Doel!' : DONE_WORDS[state.log.length % DONE_WORDS.length];
+    const bits = Array.from({ length: 18 }, (_, i) =>
+      `<i style="left:${(i * 37 + 11) % 100}%;--d:${(i % 6) * 0.12}s;--r:${(i * 67) % 360}deg;--t:${1.5 + (i % 5) * 0.28}s"></i>`).join('');
     body = `
+      <div class="confetti" aria-hidden="true">${bits}</div>
       <div class="p-body">
-        <div class="p-big is-word pop">${goalHit ? 'Doel!' : 'Lekker.'}</div>
-        <p class="p-done-line">Snack ${n} van ${S.goal} vandaag</p>
+        ${partje('top', 150)}
+        <div class="p-big is-word pop">${word}</div>
+        <p class="p-done-line hand">Snack ${n} van ${S.goal} vandaag</p>
         <p class="p-sub">${esc(P.ex.name)} · ${entryDose(P.entry)}${next ? ` · ${next}` : ''}</p>
         <p class="p-fact">${FACTS[state.log.length % FACTS.length]}</p>
       </div>
       <div class="p-foot"><button class="btn primary" data-act="p-close">Terug aan het werk</button></div>`;
   }
-  playerEl().innerHTML = `<div class="p-inner">${topBar()}${body}</div>`;
+  const doodle = `<svg class="p-doodle" viewBox="0 0 300 300" aria-hidden="true"><g filter="url(#rough-lg)">
+    <circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="104"/><circle cx="150" cy="150" r="66"/>
+    <path d="M150 46v208M60 98l180 104M60 202l180-104"/></g></svg>`;
+  playerEl().innerHTML = `${doodle}<div class="p-inner">${topBar()}${body}</div>`;
   const focus = $('.p-foot .btn.primary', playerEl()) || $('.p-foot .btn', playerEl());
   focus?.focus({ preventScroll: true });
 }
@@ -769,6 +791,9 @@ function runTick() {
       const num = $('#p-num');
       if (num) num.textContent = whole;
       if (whole > 0 && whole <= 3) beep(660, 0.1);
+      const ch = $('#p-cheer');
+      const text = cheer(ms / total, whole, ex.perSide);
+      if (ch && ch.textContent !== text) ch.textContent = text;
     }
     const bar = $('#p-bar');
     if (bar) {

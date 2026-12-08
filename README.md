@@ -80,12 +80,14 @@ Op de iPhone werken meldingen alleen als je Snack eerst op je beginscherm zet.
 | `js/schedule.js` | Rooster, tijdvakken, reeks (puur, getest) |
 | `js/exercises.js` | De bibliotheek, doseringen en het voorstel |
 | `js/ics.js` | Agenda-export |
+| `js/partje.js` | Partje, het sinaasappelpartje, en wat het zegt |
 | `js/app.js` | Schermen, timer, meldingen, opslag |
 | `sw.js` | Offline gebruik en klikken op meldingen |
 
 Wie bestanden wijzigt die in `sw.js` onder `SHELL` staan, hoogt daar `VERSION`
 op, zodat geïnstalleerde apps de nieuwe versie ophalen.
 
-## Lettertype
+## Lettertypen
 
-Bricolage Grotesque, SIL Open Font License 1.1 (zie `fonts/OFL.txt`).
+Bricolage Grotesque en Covered By Your Grace (het handschrift), beide onder de
+SIL Open Font License 1.1 (zie de `OFL-*.txt`-bestanden in `fonts/`).

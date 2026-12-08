@@ -1,5 +1,5 @@
 // Offline shell + notification clicks. Bump VERSION when shipped files change.
-const VERSION = 'snack-v1';
+const VERSION = 'snack-v2';
 const SHELL = [
   './',
   'index.html',
@@ -8,7 +8,9 @@ const SHELL = [
   'js/schedule.js',
   'js/exercises.js',
   'js/ics.js',
+  'js/partje.js',
   'fonts/bricolage-grotesque.woff2',
+  'fonts/covered-by-your-grace.woff2',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
