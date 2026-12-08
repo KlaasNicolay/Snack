@@ -1,59 +1,51 @@
-// Partje: the little orange slice that keeps you company, and what it says.
+// Partje: a bold little athlete with an orange slice for a head, and its voice.
 
-const FACE = '#1A120B';
-
-const MOODS = {
-  // standing, waving with one arm
+// Each pose: head centre, torso outline, then arms and legs as polylines
+// (shoulder → elbow → hand, hip → knee → foot).
+const POSES = {
+  // standing, hands on hips
   hoi: {
-    legs: ['M51 84L47 104L40 105', 'M69 84L73 104L80 105'],
-    armL: 'M32 60Q23 67 21 78',
-    armR: 'M88 56Q99 49 102 36',
-    eyes: `<circle cx="51" cy="52" r="3.3"/><circle cx="69" cy="52" r="3.3"/>`,
-    mouth: `<path d="M51 62Q60 70 69 62" fill="none"/>`,
+    head: [60, 17],
+    torso: 'M42 37L78 37L68 70L52 70Z',
+    limbs: ['43,39 24,55 49,66', '77,39 96,55 71,66', '54,70 50,92 46,112', '66,70 70,92 74,112'],
     extra: '',
   },
   // jumping jack: it is time
   nu: {
-    legs: ['M50 84L39 103L32 103', 'M70 84L81 103L88 103'],
-    armL: 'M33 51Q22 42 18 29',
-    armR: 'M87 51Q98 42 102 29',
-    eyes: `<circle cx="51" cy="51" r="3.6"/><circle cx="69" cy="51" r="3.6"/>`,
-    mouth: `<ellipse cx="60" cy="65" rx="5.5" ry="4.8" fill="${FACE}"/>`,
-    extra: `<g class="pj-marks"><path d="M10 44L3 41M12 54L4 55M110 44L117 41M108 54L116 55"/></g>`,
+    head: [60, 19],
+    torso: 'M42 39L78 39L68 72L52 72Z',
+    limbs: ['43,41 25,32 13,13', '77,41 95,32 107,13', '54,72 41,92 29,110', '66,72 79,92 91,110'],
+    extra: '<path class="pj-marks" d="M10 46l-8-3M11 58l-9 2M110 46l8-3M109 58l9 2"/>',
   },
-  // sitting, asleep
+  // on its back, knee up, hands behind the head
   slaap: {
-    legs: ['M50 84L40 95L28 95', 'M70 84L80 95L92 95'],
-    armL: 'M32 60Q25 70 30 80',
-    armR: 'M88 60Q95 70 90 80',
-    eyes: `<path d="M48 53Q52 57 56 53M64 53Q68 57 72 53" fill="none"/>`,
-    mouth: `<circle cx="60" cy="64" r="2.4" fill="none"/>`,
-    extra: `<g class="pj-z"><text x="92" y="30" font-size="18">z</text><text x="104" y="17" font-size="13">z</text></g>`,
+    head: [20, 90],
+    torso: 'M36 82L72 88L72 102L36 100Z',
+    limbs: ['40,86 22,72 8,80', '72,95 92,70 106,102', '72,97 98,88 114,104'],
+    extra: '<g class="pj-z"><text x="34" y="58" font-size="20">z</text><text x="50" y="42" font-size="15">z</text></g>',
   },
-  // arms up, done
+  // double biceps: done
   top: {
-    legs: ['M51 84L44 99L37 97', 'M69 84L76 99L83 97'],
-    armL: 'M34 50Q26 38 27 24',
-    armR: 'M86 50Q94 38 93 24',
-    eyes: `<path d="M48 55Q52 49 56 55M64 55Q68 49 72 55" fill="none"/>`,
-    mouth: `<path d="M51 61Q60 74 69 61Z" fill="${FACE}"/>`,
-    extra: `<g class="pj-spark"><path d="M14 14v10M9 19h10M106 8v8M102 12h8M110 62v6M107 65h6"/></g>`,
+    head: [60, 17],
+    torso: 'M42 37L78 37L68 70L52 70Z',
+    limbs: ['43,40 21,35 31,13', '77,40 99,35 89,13', '54,70 46,92 39,112', '66,70 74,92 81,112'],
+    extra: '<path class="pj-marks pj-spark" d="M8 44v10M3 49h10M112 44v10M107 49h10M104 74v6M101 77h6"/>',
   },
 };
 
-/** Inline SVG of Partje in one of its moods: hoi | nu | slaap | top. */
+/** Inline SVG of Partje in one of its poses: hoi | nu | slaap | top. */
 export function partje(mood = 'hoi', size = 84) {
-  const m = MOODS[mood] || MOODS.hoi;
-  return `<svg class="partje pj-${mood}" viewBox="0 0 120 112" width="${size}" height="${Math.round(size * 112 / 120)}" aria-hidden="true">
+  const m = POSES[mood] || POSES.hoi;
+  const [hx, hy] = m.head;
+  const r = 13.5;
+  const seg = `M${hx} ${hy - 9.5}v19M${hx - 8.2} ${hy - 4.7}l16.4 9.4M${hx - 8.2} ${hy + 4.7}l16.4-9.4`;
+  return `<svg class="partje pj-${mood}" viewBox="0 0 120 118" width="${size}" height="${Math.round(size * 118 / 120)}" aria-hidden="true">
     <g class="pj-all">
-      <g class="pj-limb"><path class="pj-leg" d="${m.legs[0]}"/><path class="pj-leg" d="${m.legs[1]}"/>
-        <path class="pj-arm-l" d="${m.armL}"/><path class="pj-arm-r" d="${m.armR}"/>${m.extra}</g>
-      <circle class="pj-peel" cx="60" cy="56" r="30"/>
-      <circle class="pj-flesh" cx="60" cy="56" r="22.5"/>
-      <path class="pj-seg" d="M60 37v38M43.5 46.5l33 19M43.5 65.5l33-19"/>
-      <g class="pj-face" fill="${FACE}" stroke="${FACE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-        <g stroke="none">${m.eyes.includes('<path') ? '' : m.eyes}</g>${m.eyes.includes('<path') ? m.eyes : ''}${m.mouth}
-      </g>
+      ${m.extra}
+      <g class="pj-limb">${m.limbs.map((pts) => `<polyline points="${pts}"/>`).join('')}</g>
+      <path class="pj-torso" d="${m.torso}"/>
+      <circle class="pj-head" cx="${hx}" cy="${hy}" r="${r}"/>
+      <path class="pj-head-seg" d="${seg}"/>
     </g>
   </svg>`;
 }

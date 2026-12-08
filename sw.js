@@ -1,5 +1,5 @@
 // Offline shell + notification clicks. Bump VERSION when shipped files change.
-const VERSION = 'snack-v2';
+const VERSION = 'snack-v3';
 const SHELL = [
   './',
   'index.html',

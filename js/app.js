@@ -155,19 +155,13 @@ function remind() {
 
 // ── Vandaag ────────────────────────────────────────────────────────────────
 
-function polar(cx, cy, r, deg) {
-  const a = (deg - 90) * Math.PI / 180;
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-}
-
-function arc(cx, cy, r, from, to) {
-  const [x1, y1] = polar(cx, cy, r, from);
-  const [x2, y2] = polar(cx, cy, r, to);
-  const large = to - from > 180 ? 1 : 0;
-  return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-}
-
 const STATUS_WORD = { done: 'gedaan', missed: 'gemist', due: 'nu', upcoming: 'komt nog' };
+const TONE_COLOR = { hart: '#E8501A', kracht: '#1273C4', soepel: '#3F8F5A' };
+
+// The big hand-drawn slice that sits in the corner of the poster and the player.
+const DOODLE = `<g filter="url(#rough-lg)">
+  <circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="104"/><circle cx="150" cy="150" r="66"/>
+  <path d="M150 46v208M60 98l180 104M60 202l180-104"/></g>`;
 
 function slotTip(slot) {
   const time = formatTime(slot.start);
@@ -178,43 +172,22 @@ function slotTip(slot) {
   return `${time} · ${STATUS_WORD[slot.status]}`;
 }
 
-function sliceSVG(slots) {
-  const C = 180;
-  const R = 124;
+/** Today's slots as a row of blocks, one per slot, with the hours underneath. */
+function stripHTML(slots) {
   const n = slots.length;
-  let segs = '';
+  if (!n) return '<p class="strip-empty hand">Vandaag geen tijdvakken. Een extraatje mag altijd.</p>';
+  const hours = slots.filter((s) => s.start.getMinutes() === 0).length;
+  let blocks = '';
   let labels = '';
-  if (!n) {
-    segs = `<circle class="seg" cx="${C}" cy="${C}" r="${R}" style="cursor:default"/>`;
-  } else {
-    const span = 360 / n;
-    const gap = n === 1 ? 0 : Math.min(3, span * 0.18);
-    const onHour = slots.filter((s) => s.start.getMinutes() === 0).length;
-    const every = n <= 12 ? 1 : onHour <= 12 ? 0 : 2; // 0 = only full hours
-    slots.forEach((slot, i) => {
-      const from = i * span + gap / 2;
-      const to = (i + 1) * span - gap / 2;
-      const tip = esc(slotTip(slot));
-      const cat = slot.entry ? ` data-cat="${slot.entry.cat}"` : '';
-      const d = n === 1 ? arc(C, C, R, 0.01, 359.99) : arc(C, C, R, from, to);
-      segs += `<path class="seg is-${slot.status}"${cat} d="${d}" style="--i:${i}" tabindex="0" role="img" aria-label="${tip}" data-act="slot" data-tip="${tip}"><title>${tip}</title></path>`;
-      const isHour = slot.start.getMinutes() === 0;
-      const show = every === 1 || (every === 0 && isHour) || (every === 2 && isHour && slot.start.getHours() % 2 === 0);
-      if (show) {
-        const [x, y] = polar(C, C, 163, i * span + span / 2);
-        const label = isHour ? String(slot.start.getHours()).padStart(2, '0') : formatTime(slot.start);
-        labels += `<text class="hour${slot.status === 'due' ? ' is-now' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${label}</text>`;
-      }
-    });
-  }
-  return `<svg class="slice" viewBox="0 0 360 360" aria-label="Snacks van vandaag per tijdvak">
-    <g filter="url(#rough)">
-      <circle class="peel" cx="${C}" cy="${C}" r="146"/>
-      <circle class="peel" cx="${C}" cy="${C}" r="102"/>
-      ${segs}
-    </g>
-    ${labels}
-  </svg>`;
+  slots.forEach((slot, i) => {
+    const tip = esc(slotTip(slot));
+    const cat = slot.entry ? ` data-cat="${slot.entry.cat}"` : '';
+    blocks += `<button class="blk is-${slot.status}"${cat} style="--i:${i}" data-act="slot" data-tip="${tip}" aria-label="${tip}" title="${tip}"></button>`;
+    const h = slot.start.getHours();
+    const show = slot.start.getMinutes() === 0 && (hours <= 12 || h % 2 === 0);
+    labels += `<span${slot.status === 'due' ? ' class="is-now"' : ''}>${show ? String(h).padStart(2, '0') : ''}</span>`;
+  });
+  return `<div class="strip-blocks">${blocks}</div><div class="strip-labels" aria-hidden="true">${labels}</div>`;
 }
 
 function viewVandaag() {
@@ -225,40 +198,38 @@ function viewVandaag() {
   const cat = CATEGORIES[ex.cat];
   const line = say(nextUp(now, S, state.log), now, today.length, S.goal, slots.length > 0);
   return `
-  <section class="hero" id="hero">
-    <div class="slice-wrap">
-      ${sliceSVG(slots)}
-      <div class="slice-center">
-        <p class="eyebrow" id="c-eyebrow"></p>
-        <p class="clock" id="c-clock"></p>
-        <svg class="squiggle" viewBox="0 0 120 12" aria-hidden="true"><path d="M3 7c9-6 14 5 23 0s14-6 23 0 14 5 23 0 14-6 23 0 13 4 22-1"/></svg>
-        <p class="sub" id="c-sub"></p>
-      </div>
+  <section class="poster tone" id="hero" data-cat="${ex.cat}">
+    <svg class="doodle" viewBox="0 0 300 300" aria-hidden="true">${DOODLE}</svg>
+    <p class="eyebrow" id="c-eyebrow"></p>
+    <p class="clock" id="c-clock"></p>
+    <svg class="squiggle" viewBox="0 0 120 12" aria-hidden="true"><path d="M3 7c9-6 14 5 23 0s14-6 23 0 14 5 23 0 14-6 23 0 13 4 22-1"/></svg>
+    <div class="poster-ex">
+      <p class="p-cat">${cat.name} · ${cat.long}</p>
+      <h2 class="h-display poster-name">${esc(ex.name)}</h2>
+      <p class="poster-cue">${esc(ex.cue)}</p>
     </div>
-    <div class="hero-foot">
-      ${legendHTML(catCounts(today))}
-      <span class="tally">${today.length} / ${S.goal} vandaag</span>
+    <div class="p-foot">
+      <button class="btn ghost" data-act="other">Andere</button>
+      <button class="btn primary" data-act="start">Start · ${doseLabel(ex)}</button>
     </div>
   </section>
 
   <div class="say">
-    ${partje(line.mood, 78)}
+    ${partje(line.mood, 62)}
     <p class="say-text hand">${esc(line.text)}</p>
-    <svg class="say-arrow" viewBox="0 0 44 50" aria-hidden="true"><path d="M6 4c18 2 30 14 28 38M24 33l10 10 7-13"/></svg>
   </div>
 
-  <section class="card next" data-cat="${ex.cat}">
-    <div class="next-head">
-      <span class="chip"><span class="swatch"></span>${cat.name} · ${cat.long.toLowerCase()}</span>
-      <button class="link" data-act="other">Andere</button>
+  <section class="day">
+    <div class="day-head">
+      <h2 class="section-title">Vandaag</h2>
+      <span class="tally"><b>${today.length}</b> / ${S.goal}</span>
     </div>
-    <h2 class="h-display next-name">${esc(ex.name)}</h2>
-    <p class="next-cue">${esc(ex.cue)}</p>
-    <p class="next-tip hand">${esc(ex.tip)}</p>
-    <div class="next-foot">
-      <span class="dose sticker">${doseLabel(ex)}</span>
-      <button class="btn primary" data-act="start">Start snack</button>
-    </div>
+    ${stripHTML(slots)}
+    ${legendHTML(catCounts(today))}
+  </section>
+
+  <section class="pick">
+    <p class="eyebrow">Liever iets anders?</p>
     <div class="catpick" role="group" aria-label="Kies een soort snack">
       ${CAT_ORDER.map((c) => `<button data-act="cat" data-cat="${c}" aria-pressed="${ui.forceCat === c}"><span class="swatch"></span>${CATEGORIES[c].name}</button>`).join('')}
     </div>
@@ -270,32 +241,26 @@ function paintCenter(up, now) {
   if (!hero) return;
   let eyebrow = '';
   let clock = '';
-  let sub = '';
   if (up.state === 'due') {
-    eyebrow = 'Het is tijd';
+    eyebrow = `Het is tijd · snack van ${formatTime(up.slot.start)}`;
     clock = 'Nu';
-    sub = `snack van ${formatTime(up.slot.start)}`;
   } else if (up.state === 'wait') {
-    eyebrow = 'Volgende snack';
+    eyebrow = `Volgende snack · om ${formatTime(up.at)}`;
     clock = formatCountdown(up.at - now);
-    sub = `om ${formatTime(up.at)}`;
   } else if (up.state === 'rest') {
     const hadSlots = slotStates(now, S, state.log).length > 0;
-    eyebrow = hadSlots ? 'Klaar voor vandaag' : 'Rustdag';
-    clock = formatTime(up.at);
     const days = Math.round((new Date(up.at.getFullYear(), up.at.getMonth(), up.at.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-    sub = days === 1 ? 'morgen weer' : `${DAY_LONG[up.at.getDay()]} weer`;
+    eyebrow = `${hadSlots ? 'Klaar voor vandaag' : 'Rustdag'} · ${days === 1 ? 'morgen' : DAY_LONG[up.at.getDay()]} weer`;
+    clock = formatTime(up.at);
   } else {
-    eyebrow = 'Geen ritme';
+    eyebrow = 'Geen ritme · kies je dagen bij Ritme';
     clock = '–';
-    sub = 'kies je dagen bij Ritme';
   }
   hero.dataset.state = up.state;
   $('#c-eyebrow').textContent = eyebrow;
   const c = $('#c-clock');
   c.textContent = clock;
   c.classList.toggle('is-long', clock.length > 5);
-  $('#c-sub').textContent = sub;
 }
 
 // ── Voortgang ──────────────────────────────────────────────────────────────
@@ -425,7 +390,7 @@ function viewSnacks() {
 
   return `
   <section class="card prose theory">
-    <div class="peek">${partje('hoi', 74)}</div>
+    <div class="peek">${partje('hoi', 58)}</div>
     <p class="eyebrow">De theorie in één minuut</p>
     <h2 class="h-display" style="margin-top:8px">Klein hapje, <span class="hl">vaak.</span></h2>
     <p class="lead" style="margin-top:14px">Een exercise snack is een heel korte inspanning, los van je gewone training.</p>
@@ -549,7 +514,15 @@ function render() {
   pill.textContent = `${st} ${st === 1 ? 'dag' : 'dagen'}`;
   pill.title = 'Dagen op rij je dagdoel gehaald';
   ui.sig = signature(now);
-  if (ui.tab === 'vandaag') paintCenter(nextUp(now, S, state.log), now);
+  const top = $('.top');
+  const poster = ui.tab === 'vandaag' ? $('#hero') : null;
+  top.classList.toggle('tone', !!poster);
+  if (poster) top.dataset.cat = poster.dataset.cat; else delete top.dataset.cat;
+  applyTheme();
+  if (poster) {
+    $('#theme-color').setAttribute('content', TONE_COLOR[poster.dataset.cat]);
+    paintCenter(nextUp(now, S, state.log), now);
+  }
 }
 
 /** Re-render without replaying the entrance animation or losing scroll. */
@@ -737,9 +710,7 @@ function paintPlayer() {
       </div>
       <div class="p-foot"><button class="btn primary" data-act="p-close">Terug aan het werk</button></div>`;
   }
-  const doodle = `<svg class="p-doodle" viewBox="0 0 300 300" aria-hidden="true"><g filter="url(#rough-lg)">
-    <circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="104"/><circle cx="150" cy="150" r="66"/>
-    <path d="M150 46v208M60 98l180 104M60 202l180-104"/></g></svg>`;
+  const doodle = `<svg class="doodle" viewBox="0 0 300 300" aria-hidden="true">${DOODLE}</svg>`;
   playerEl().innerHTML = `${doodle}<div class="p-inner">${topBar()}${body}</div>`;
   const focus = $('.p-foot .btn.primary', playerEl()) || $('.p-foot .btn', playerEl());
   focus?.focus({ preventScroll: true });
@@ -967,15 +938,11 @@ document.addEventListener('change', (ev) => {
 
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && P) closePlayer();
-  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('.seg[data-act]')) {
-    ev.preventDefault();
-    toast(ev.target.dataset.tip);
-  }
 });
 
 window.addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => refresh());
 window.addEventListener('beforeinstallprompt', (ev) => {
   ev.preventDefault();
   ui.installEvent = ev;

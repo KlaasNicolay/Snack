@@ -7,8 +7,8 @@ Geen account, geen server, geen build-stap. Alles staat in je eigen browser.
 
 ## Wat het doet
 
-- **Vandaag** – een ring met één partje per tijdvak, een aftelklok naar de
-  volgende snack en een voorstel dat afwisselt tussen de soorten.
+- **Vandaag** – een poster in de kleur van je volgende snack met een grote
+  aftelklok, en daaronder je dag als rij blokken, één per tijdvak.
 - **De snack zelf** – schermvullend, met uitleg, een timer (met wisselsignaal
   voor links/rechts) of een teller voor herhalingen.
 - **Voortgang** – je reeks, een weekgrafiek, records en je laatste snacks.
@@ -80,7 +80,7 @@ Op de iPhone werken meldingen alleen als je Snack eerst op je beginscherm zet.
 | `js/schedule.js` | Rooster, tijdvakken, reeks (puur, getest) |
 | `js/exercises.js` | De bibliotheek, doseringen en het voorstel |
 | `js/ics.js` | Agenda-export |
-| `js/partje.js` | Partje, het sinaasappelpartje, en wat het zegt |
+| `js/partje.js` | Partje, de sporter met een sinaasappelpartje als hoofd, en wat het zegt |
 | `js/app.js` | Schermen, timer, meldingen, opslag |
 | `sw.js` | Offline gebruik en klikken op meldingen |
 
